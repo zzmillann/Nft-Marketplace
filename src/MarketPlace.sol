@@ -23,7 +23,7 @@ contract MarketPlace is Ownable {
     
     function list (address nftaddress_  , uint256 price_ , uint256 tokenId_) external {
 
-        Listing memory listing_ = Listing ({ //Lo primero que hagoe s crear un objeto Listing para que 
+        Listing memory listing_ = Listing ({ //Lo primero que hago  es crear un objeto Listing para que se guarde en el objeto toda la info que le pasamos por parametro 
 
             seller : msg.sender,
             nftAddress : nftaddress_,
@@ -32,7 +32,7 @@ contract MarketPlace is Ownable {
         });
 
 
-        listings[nftaddress_][tokenId_] = listing_;
+        listings[nftaddress_][tokenId_] = listing_; //Meto al mapping de listados que este listado pertenece al del Nft X con token X para quesea un listado unico
 
 
     }
