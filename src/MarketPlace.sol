@@ -5,10 +5,10 @@ pragma solidity 0.8.28;
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
-import {ReentrancyGuard} from "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 
-contract MarketPlace is Ownable {
+contract MarketPlace is Ownable , ReentrancyGuard {
 
 
     event NftListed (address indexed seller , address indexed nftAddress , uint256 price , uint256 tokenId);
@@ -29,7 +29,7 @@ contract MarketPlace is Ownable {
 
     //Buy 
     
-    function list (address nftaddress_  , uint256 price_ , uint256 tokenId_) external {
+    function list (address nftaddress_  , uint256 price_ , uint256 tokenId_) external nonReentrant {
 
         require (price_ > 0 , "Cantidad de precio insuficiente");
         address nftowner = IERC721(nftaddress_).ownerOf(tokenId_);
@@ -53,7 +53,7 @@ contract MarketPlace is Ownable {
     }
 
 
-    function cancelList(address nftAddress_ , uint256 tokenId ) external {
+    function cancelList(address nftAddress_ , uint256 tokenId ) external nonReentrant {
 
         Listing memory listcancel = listings[nftAddress_][tokenId];
     
@@ -68,7 +68,7 @@ contract MarketPlace is Ownable {
 
     }
 
-    function buyNft(address tokenNft_ , uint256 tokenId) payable external {
+    function buyNft(address tokenNft_ , uint256 tokenId) payable external nonReentrant {
 
         Listing memory list = listings[tokenNft_][tokenId];
 
