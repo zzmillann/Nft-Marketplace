@@ -11,8 +11,15 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 contract MarketPlace is Ownable , ReentrancyGuard {
 
 
+    uint256 public fee;
+    uint256 public base;
+
     event NftListed (address indexed seller , address indexed nftAddress , uint256 price , uint256 tokenId);
     event ListCancelled (address indexed nftAddress , uint256 tokenId , address indexed seller);
+    event BuyNft (address indexed buyer , address indexed seller  , address indexed NftSelled , uint256 price );
+
+
+
 
     struct Listing {
 
@@ -21,11 +28,16 @@ contract MarketPlace is Ownable , ReentrancyGuard {
         address nftAddress;
         uint256 price;
         uint256 tokenId;
+        uint256 fees;
     }
 
     mapping(address nftCollection => mapping(uint256 tokenId => Listing infoNft)) listings;
 
-    constructor() Ownable(msg.sender) {}
+    constructor() Ownable(msg.sender) {
+
+        fee = 200;
+        base = 10_000;
+    }
 
     //Buy 
     
@@ -43,7 +55,8 @@ contract MarketPlace is Ownable , ReentrancyGuard {
             seller : msg.sender,
             nftAddress : nftaddress_,
             price : price_,
-            tokenId : tokenId_
+            tokenId : tokenId_,
+            fees : price_ * fee / base
         });
 
 
@@ -70,20 +83,23 @@ contract MarketPlace is Ownable , ReentrancyGuard {
 
     function buyNft(address tokenNft_ , uint256 tokenId) payable external nonReentrant {
 
-        Listing memory list = listings[tokenNft_][tokenId];
+        Listing memory list_ = listings[tokenNft_][tokenId];
 
 
-        require (list.price > 0 , "list dont exist");
-        require (msg.value == list.price , "Incorrect price");
+        require (list_.price > 0 , "list dont exist");
+        require (msg.value == list_.price , "Incorrect price");
 
 
-        delete listings[nftAddress_][tokenId];
+        delete listings[tokenNft_][tokenId];
 
-        IERC721(tokenNft_).safeTransferFrom(list.seller , msg.sender , list.tokenId);
+        IERC721(tokenNft_).safeTransferFrom(list_.seller , msg.sender , list_.tokenId);
 
 
-        (bool succ , ) = list.seller.call{value : msg.value}("");
+        (bool succ , ) = list_.seller.call{value : msg.value}("");
         require(succ , "The money has problem");
+
+
+        emit BuyNft(msg.sender, list_.seller, list_.nftAddress , list_.price);
 
             
     }
