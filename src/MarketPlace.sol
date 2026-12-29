@@ -7,6 +7,11 @@ import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 
 contract MarketPlace is Ownable {
+
+
+    event NftListed (address indexed seller , address indexed nftAddress , uint256 price , uint256 tokenId);
+    event ListCancelled (address indexed nftAddress , uint256 tokenId , address indexed seller);
+
     struct Listing {
 
 
@@ -42,19 +47,22 @@ contract MarketPlace is Ownable {
 
         listings[nftaddress_][tokenId_] = listing_; //Meto al mapping de listados que este listado pertenece al del Nft X con token X para quesea un listado unico
 
-
+        emit NftListed(msg.sender, nftaddress_, price_, tokenId_);
     }
 
 
     function cancelList(address nftAddress_ , uint256 tokenId ) external {
 
-       address nftowner = IERC721(nftaddress_).ownerOf(tokenId_);
+        Listing memory listcancel = listings[nftAddress_][tokenId];
+    
+        require (listcancel.seller == msg.sender, "U are no the provider of this NFT");
 
-        require( nftowner == msg.sender, "U are not the owner of the NFT");
 
 
-        delete listing[nftAddress_][tokenId];
 
+        delete listings[nftAddress_][tokenId];
+
+        emit ListCancelled(nftAddress_, tokenId, listcancel.seller);
 
     }
 
