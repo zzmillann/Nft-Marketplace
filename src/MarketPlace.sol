@@ -17,7 +17,7 @@ contract MarketPlace is Ownable , ReentrancyGuard {
     event NftListed (address indexed seller , address indexed nftAddress , uint256 price , uint256 tokenId);
     event ListCancelled (address indexed nftAddress , uint256 tokenId , address indexed seller);
     event BuyNft (address indexed buyer , address indexed seller  , address indexed NftSelled , uint256 price );
-
+    event FeesWithdrawed (uint256 amountWithdrawed);
 
 
 
@@ -118,6 +118,21 @@ contract MarketPlace is Ownable , ReentrancyGuard {
         require(succ);
 
 
+        emit FeesWithdrawed(amountToWithdraw_);
+
+
         
+    }
+
+
+
+    function ChangeFeeAndBase(uint256 newFee_ , uint256 newBase_) internal onlyOnwner {
+
+        require (newFee_ > 0 , "Negative parameter invalid");
+        require (newBase_ > 0 , "Negative parameter invalid");
+        require (newBase_ >  newFee_ && newFee_ < newBase_ / 10);
+        
+        fee = newFee_;
+        base = newBase_;
     }
 }
