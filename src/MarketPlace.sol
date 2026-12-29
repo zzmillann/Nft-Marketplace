@@ -5,6 +5,8 @@ pragma solidity 0.8.28;
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+
 
 contract MarketPlace is Ownable {
 
@@ -66,6 +68,23 @@ contract MarketPlace is Ownable {
 
     }
 
-    //List Nft
-    //Unlist Nft
+    function buyNft(address tokenNft_ , uint256 tokenId) payable external {
+
+        Listing memory list = listings[tokenNft_][tokenId];
+
+
+        require (list.price > 0 , "list dont exist");
+        require (msg.value == list.price , "Incorrect price");
+
+
+        delete listings[nftAddress_][tokenId];
+
+        IERC721(tokenNft_).safeTransferFrom(list.seller , msg.sender , list.tokenId);
+
+
+        (bool succ , ) = list.seller.call{value : msg.value}("");
+        require(succ , "The money has problem");
+
+            
+    }
 }
