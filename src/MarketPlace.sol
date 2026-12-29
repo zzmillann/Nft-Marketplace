@@ -11,12 +11,15 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 contract MarketPlace is Ownable , ReentrancyGuard {
 
 
-    uint256 public fee;
-    uint256 public base;
+    uint256 public fee; //Es el porcentaje de la comision que luego pondremos a la compra 
+    uint256 public base; // La base ya que en solidity no se pueden poner numeros decimales ponemos 200/10_000 para un 2%
+
+
+
 
     event NftListed (address indexed seller , address indexed nftAddress , uint256 price , uint256 tokenId);
     event ListCancelled (address indexed nftAddress , uint256 tokenId , address indexed seller);
-    event BuyNft (address indexed buyer , address indexed seller  , address indexed NftSelled , uint256 price );
+    event BuyNft (address indexed buyer , address indexed seller  , address indexed nftSelled , uint256 price );
     event FeesWithdrawed (uint256 amountWithdrawed);
 
 
@@ -24,18 +27,18 @@ contract MarketPlace is Ownable , ReentrancyGuard {
     struct Listing {
 
 
-        address seller;
-        address nftAddress;
-        uint256 price;
-        uint256 tokenId;
-        uint256 fees;
+        address seller;   //    Address de quien esta vendiendo el NFT
+        address nftAddress; // Address del propio NFT
+        uint256 price;   // Precio del NFT 
+        uint256 tokenId;   // Id unico del Token
+        uint256 fees;   // La cantidad de comision en cuanto a el PRECIO , FEE , BASE  en ese momento
     }
 
     mapping(address nftCollection => mapping(uint256 tokenId => Listing infoNft)) listings;
 
     constructor() Ownable(msg.sender) {
 
-        fee = 200;
+        fee = 200;           // 200 / 10_000 = 0,2 en decimales primero debemos  multiplicar y luego dividir
         base = 10_000;
     }
 
@@ -68,20 +71,22 @@ contract MarketPlace is Ownable , ReentrancyGuard {
 
     function cancelList(address nftAddress_ , uint256 tokenId ) external nonReentrant {
 
-        Listing memory listcancel = listings[nftAddress_][tokenId];
+        Listing memory listcancel = listings[nftAddress_][tokenId]; // Llamo al objeto listing exacto de ese NFT 
     
         require (listcancel.seller == msg.sender, "U are no the provider of this NFT");
 
 
 
 
-        delete listings[nftAddress_][tokenId];
+        delete listings[nftAddress_][tokenId];  //Busca el NFT exacto y lo elimina , se usa mapping ya que este no es como el array
+                                                // ya que no tiene un orden especifico sino que busca las claves y borra ese exacto 
+
 
         emit ListCancelled(nftAddress_, tokenId, listcancel.seller);
 
     }
 
-    function buyNft(address tokenNft_ , uint256 tokenId) payable external nonReentrant {
+    function buyNft(address tokenNft_ , uint256 tokenId) payable external nonReentrant { //Gracias al nonReentrant modificamos que no se pueda ejecutar una funcion varias veces a la vez 
 
         Listing memory list_ = listings[tokenNft_][tokenId];
 
@@ -90,12 +95,13 @@ contract MarketPlace is Ownable , ReentrancyGuard {
         require (msg.value == list_.price , "Incorrect price");
 
 
-        delete listings[tokenNft_][tokenId];
+        delete listings[tokenNft_][tokenId];  //1 debido al CEI pattern primero hacemos los efectos es decir borrar el listado de los listings 
 
-        IERC721(tokenNft_).safeTransferFrom(list_.seller , msg.sender , list_.tokenId);
+        IERC721(tokenNft_).safeTransferFrom(list_.seller , msg.sender , list_.tokenId);  //Luego hacmos un safetransfer que es muy sencillo ya que internamente el contrato transfiere tokens desde mi
+                                                                                         // address al address del destinatario , y el nft especifico y el safe es como que confirma que hayan llegado con un bool = true 
 
 
-        (bool succ , ) = list_.seller.call{value : msg.value - list_.fees }("");
+        (bool succ , ) = list_.seller.call{value : msg.value - list_.fees }(""); // Esto lo que hace es mandar el ether - fees al vendedor que ha conseguido que le compren el NFT 
         require(succ , "The money has problem");
 
 
@@ -109,6 +115,13 @@ contract MarketPlace is Ownable , ReentrancyGuard {
 
 
     function withdrawFees (uint256 amountToWithdraw_ ) external onlyOwner {
+
+
+        //Esta funcion principalmente sirve para recoger los fees que se han ido acumulando en el balance del
+        // contrato para que los puedas coger con la cantidad que quieras 
+
+
+
 
         require(amountToWithdraw_ > 0 , "Insuficient amount to withdraw");
         require(amountToWithdraw_ <= address(this).balance, "No hay tanto en el contrato");
@@ -126,11 +139,17 @@ contract MarketPlace is Ownable , ReentrancyGuard {
 
 
 
-    function ChangeFeeAndBase(uint256 newFee_ , uint256 newBase_) internal onlyOnwner {
+    function changeFeeAndBase(uint256 newFee_ , uint256 newBase_) internal onlyOwner {
 
+
+        //Funcion interna para que el Admin del contrato pueda cambiar el valor de los fees y de la base
+        //La logica esta hecha para que el porcentaje de la comision dea de un 1% a un maximo de un 5% de comision
+
+        uint256 maximumPorcentage = 5;
+        
         require (newFee_ > 0 , "Negative parameter invalid");
         require (newBase_ > 0 , "Negative parameter invalid");
-        require (newBase_ >  newFee_ && newFee_ < newBase_ / 10);
+        require (newBase_ >  newFee_ && newFee_ < newBase_ / maximumPorcentage);
         
         fee = newFee_;
         base = newBase_;
