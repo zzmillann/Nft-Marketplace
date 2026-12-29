@@ -95,12 +95,29 @@ contract MarketPlace is Ownable , ReentrancyGuard {
         IERC721(tokenNft_).safeTransferFrom(list_.seller , msg.sender , list_.tokenId);
 
 
-        (bool succ , ) = list_.seller.call{value : msg.value}("");
+        (bool succ , ) = list_.seller.call{value : msg.value - list_.fees }("");
         require(succ , "The money has problem");
+
 
 
         emit BuyNft(msg.sender, list_.seller, list_.nftAddress , list_.price);
 
             
+    }
+
+
+
+
+    function withdrawFees (uint256 amountToWithdraw_ ) external onlyOwner {
+
+        require(amountToWithdraw_ > 0 , "Insuficient amount to withdraw");
+        require(amountToWithdraw_ <= address(this).balance, "No hay tanto en el contrato");
+
+        (bool succ , ) = msg.sender.call{value : amountToWithdraw_ }("");
+
+        require(succ);
+
+
+        
     }
 }
