@@ -46,6 +46,18 @@ contract MarketPlace is Ownable {
     }
 
 
+    function cancelList(address nftAddress_ , uint256 tokenId ) external {
+
+       address nftowner = IERC721(nftaddress_).ownerOf(tokenId_);
+
+        require( nftowner == msg.sender, "U are not the owner of the NFT");
+
+
+        delete listing[nftAddress_][tokenId];
+
+
+    }
+
     //List Nft
     //Unlist Nft
 }
