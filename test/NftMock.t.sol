@@ -89,6 +89,37 @@ contract MarketPlaceTest is Test {
 
         vm.stopPrank();
     }
+
+
+
+    function testCancelListingCorrectly() external {
+
+        vm.startPrank(user);
+
+
+                (address sellerbefore,,,,) = marketplace.listings(address(mock), 0);
+
+        marketplace.list(address(mock), 1 ether, 0);
+
+        (address seller,,,,) = marketplace.listings(address(mock), 0);
+
+        assertEq(sellerbefore, address(0));
+
+        assertEq(seller, user);
+
+
+        (address cancelsellerbefore,,,,) = marketplace.listings(address(mock), 0);
+
+        marketplace.cancelList(address(mock), 0);
+
+        (address sellerafter,,,,) = marketplace.listings(address(mock), 0);
+
+        assertEq(sellerafter, address(0));
+
+        assertEq(cancelsellerbefore, user);
+
+        vm.stopPrank();
+    }
 }
 
 //proaas
