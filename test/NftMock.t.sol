@@ -68,11 +68,31 @@ contract MarketPlaceTest is Test {
     function testList() external {
         vm.startPrank(user);
 
+        (address sellerbefore,,,,) = marketplace.listings(address(mock), 0);
+
+
         marketplace.list(address(mock), 1 ether, 0);
 
         (address seller,,,,) = marketplace.listings(address(mock), 0);
 
+        assertEq(sellerbefore, address(0));
+
         assertEq(seller, user);
+
+        vm.stopPrank();
+    }
+
+
+
+
+    function testCancelListingWithoutBeingOwner () external {
+
+        vm.startPrank(random);
+
+
+        vm.expectRevert("U are no the provider of this NFT");
+        marketplace.cancelList(address(mock),0);
+
 
         vm.stopPrank();
     }
